@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terminal do Amor ❤</title>
+  <style>
+    :root {
+      --panel-bg: rgba(13,17,23,0.85);
+      --text: #e6edf3;
+      --muted: #9aa4b2;
+      --error: #ff4b6e;
+      --border: #1f2937;
+    }
+    /* Fundo com GIF de corações (você deve fornecer heart-bg.gif) */
+    body {
+      margin: 0;
+      padding: 20px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      background: #0b0f14 url("heart-bg.gif") center/cover fixed no-repeat;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Camada para os gatinhos caindo */
+    #cats-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Terminal */
+    #term {
+      position: relative;
+      z-index: 1;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      min-height: 300px;
+      max-height: 65vh;
+      overflow-y: auto;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+
+    .line {
+      margin: 6px 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .line.muted { color: var(--muted); }
+    .line.error { color: var(--error); }
+
+    /* Entrada de comando */
+    #cmd {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px;
+      background: #0d1117;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 16px;
+      outline: none;
+    }
+    #cmd:focus { box-shadow: 0 0 0 2px rgba(255,75,110,.25); }
+
+    /* Gatinhos */
+    .cat {
+      position: absolute;
+      top: -15%;
+      width: var(--size, 56px);
+      height: var(--size, 56px);
+      object-fit: contain;
+      pointer-events: none;
+      /* duas animações: queda + rotação */
+      animation:
+        fall var(--dur, 9s) linear forwards,
+        spin var(--dur, 9s) linear forwards;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,.35));
+    }
+    @keyframes fall {
+      from { transform: translateY(0); }
+      to   { transform: translateY(125vh); }
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    /* Botão inline bonito */
+    .btn {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      background: #ff4b6e;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { filter: brightness(1.05); }
+
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      #term { max-height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+  <div id="cats-layer" aria-hidden="true"></div>
+
+  <div id="term" role="log" aria-live="polite" aria-atomic="false"></div>
+  <input id="cmd" placeholder="Digite seu comando e pressione Enter" autocomplete="off" spellcheck="false" />
+
+  <!-- Música (adicione o arquivo 'musica.mp3' na mesma pasta) -->
+  <audio id="bg-music" preload="auto" loop>
+    <source src="musica.mp3" type="audio/mpeg" />
+  </audio>
+
+  <script>
+    // Configurações básicas
+    const term = document.getElementById('term');
+    const input = document.getElementById('cmd');
+    const catsLayer = document.getElementById('cats-layer');
+    const music = document.getElementById('bg-music');
+
+    const nome = 'Sara';
+    const pergunta = 'Eu te amo desde o primeiro momento que eu olhei nos seus olhos e segurei sua mão, você quer namorar comigo?';
+
+    let stage = 0;
+
+    // Util: normaliza acentos e caixa
+    const normalize = (s) => s
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim();
+
+    function line(txt, type = '') {
+      const div = document.createElement('div');
+      div.className = 'line' + (type ? ' ' + type : '');
+      div.textContent = txt;
+      term.appendChild(div);
+      term.scrollTop = term.scrollHeight;
+    }
+
+    function addHTML(html) {
+      const div = document.createElement('div');
+      div.className = 'line';
+      div.innerHTML = html;
+      term.appendChild(div);
+      term.scrollTop = term.scrollHeight;
+      return div;
+    }
+
+    function createCat() {
+      const img = document.createElement('img');
+      img.src = 'gato-apaixonado.gif'; // coloque seu GIF de gatinho aqui
+      img.alt = 'gatinho apaixonado';
+      img.className = 'cat';
+      // posicionamento e variações
+      const size = 40 + Math.floor(Math.random() * 40); // 40-80px
+      const left = Math.random() * 100; // vw
+      const dur = 7 + Math.random() * 6; // 7-13s
+      img.style.setProperty('--size', size + 'px');
+      img.style.setProperty('--dur', dur + 's');
+      img.style.left = left + 'vw';
+      catsLayer.appendChild(img);
+      // limpeza
+      setTimeout(() => img.remove(), (dur + 0.2) * 1000);
+    }
+
+    function start() {
+      stage = 1;
+      line('Bem-vinda, ' + nome + '!');
+      line('Primeiro desafio:', 'muted');
+      line('Qual é o número que, se você somar com ele mesmo e depois adicionar 2, resulta em 10?');
+      input.focus();
+    }
+
+    function celebrate() {
+      for (let i = 0; i < 22; i++) setTimeout(createCat, i * 150);
+    }
+
+    // Iniciar
+    start();
+
+    // Entrada de comandos
+    input.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const raw = input.value;
+      const cmd = normalize(raw);
+      input.value = '';
+
+      if (stage === 1) {
+        if (cmd === '4') {
+          stage = 2;
+          line('Excelente! 🎉');
+          line('Segundo desafio:', 'muted');
+          line('Complete: "Meu coração bate por _".');
+          createCat();
+        } else {
+          line('Resposta incorreta. Tente novamente.', 'error');
+        }
+      } else if (stage === 2) {
+        if (cmd === 'voce' || cmd === 'você') {
+          stage = 3;
+          line('Perfeito! ❤️');
+          line('Último passo:', 'muted');
+          line('Digite "sim" para aceitar o meu pedido especial.');
+          createCat();
+        } else {
+          line('Quase! Dica: começa com "v"...', 'error');
+        }
+      } else if (stage === 3) {
+        if (cmd === 'sim') {
+          stage = 4;
+          // Tocar música (há interação do usuário, então os navegadores permitem)
+          music.play().catch(() => {
+            // Caso bloqueie, mostramos um botão manual
+            const btnLine = addHTML('Clique para iniciar a trilha sonora: <button class="btn" id="play-music">Tocar 🎵</button>');
+            document.getElementById('play-music').addEventListener('click', () => music.play());
+          });
+
+          const ask = addHTML(pergunta + ' <button class="btn" id="btn-sim">Sim ❤</button>');
+          document.getElementById('btn-sim').addEventListener('click', () => alert('Sim! 💖'));
+
+          celebrate();
+          setTimeout(() => line('Sara, você é a pessoa mais incrível que eu já conheci. 💖'), 600);
+          setTimeout(() => line('Quero estar com você sempre e fazer você feliz. 🌟'), 1200);
+          setTimeout(() => addHTML('<button class="btn" id="restart">Recomeçar ↻</button>')
+            .querySelector('#restart').addEventListener('click', () => location.reload()), 1800);
+        } else {
+          line('Digite "sim" se deseja continuar.', 'error');
+        }
+      }
+    });
+
+    // Garantir foco no input ao clicar na página/terminal
+    document.addEventListener('click', () => input.focus());
+  </script>
+</body>
+</html>
